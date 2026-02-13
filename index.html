@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Valentine 3D</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', sans-serif;
+            background: #000;
+        }
+
+        /* ===== TIM 3D NỀN ===== */
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 0;
+        }
+
+        /* ===== LAYER CHỒNG LÊN ===== */
+        .screen1,
+        .screen2 {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            transition: 1s;
+            z-index: 2;
+        }
+
+        /* ===== SCREEN 1 ===== */
+        .screen1 {
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+        }
+
+        .title {
+            font-size: 60px;
+            text-shadow: 0 0 20px #ff2e63;
+        }
+
+        .open-btn {
+            margin-top: 40px;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 30px;
+            background: #ff2e63;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        /* ===== SCREEN 2 ===== */
+        .screen2 {
+            background: rgba(246, 239, 230, 0.92);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .card {
+            width: 400px;
+            background: #f8f1e8;
+            border-radius: 25px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+            transform: scale(0.8);
+            opacity: 0;
+            transition: 0.6s;
+        }
+
+        .card.show {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        .card img {
+            width: 100%;
+            border-radius: 18px;
+            margin: 15px 0 20px;
+        }
+
+        .card-title {
+            font-size: 24px;
+            color: #c62828;
+            font-weight: 600;
+        }
+
+        .message {
+            background: white;
+            padding: 20px;
+            border-radius: 18px;
+            font-size: 16px;
+            color: #666;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="canvas"></canvas>
+    <!-- Audio -->
+    <audio id="bgMusic" loop preload="auto">
+        <source src="Có Đôi Điều.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- SCREEN 1 -->
+    <div class="screen1" id="screen1">
+        <div class="title">Happy Valentine Day</div>
+        <button class="open-btn" onclick="openCard()">💌 Mở hộp thư</button>
+    </div>
+
+    <!-- SCREEN 2 -->
+    <div class="screen2" id="screen2">
+        <div class="card" id="card">
+            <div class="card-title">Happy Valentine’s Day 💘</div>
+            <img src="anh.jpg">
+            <div class="message" id="typing"></div>
+        </div>
+    </div>
+
+    <script>
+
+        /* ===== MỞ HỘP THƯ ===== */
+        function openCard() {
+
+            const music = document.getElementById("bgMusic");
+            music.volume = 0.5;
+            music.play();
+
+            document.getElementById("screen1").style.opacity = "0";
+
+            setTimeout(() => {
+                document.getElementById("screen1").style.display = "none";
+                const s2 = document.getElementById("screen2");
+                s2.style.opacity = "1";
+                s2.style.pointerEvents = "auto";
+                document.getElementById("card").classList.add("show");
+
+                const text = `Nhân dịp ngày Valentine,
+Chúc em luôn hạnh phúc và tràn đầy yêu thương.
+Cảm ơn em đã luôn ở bên anh, mang cho anh niềm vui và hạnh phúc mỗi ngày!
+Em là điều tuyệ vời nhất ❤️`;
+
+                typeWriter(text, "typing", 40);
+            }, 800);
+        }
+
+        /* ===== GÕ CHỮ ===== */
+        function typeWriter(text, id, speed) {
+            let i = 0;
+            const el = document.getElementById(id);
+            el.innerHTML = "";
+            function typing() {
+                if (i < text.length) {
+                    if (text[i] === "\n") el.innerHTML += "<br>";
+                    else el.innerHTML += text[i];
+                    i++;
+                    setTimeout(typing, speed);
+                }
+            }
+            typing();
+        }
+
+        /* ===== TIM 3D XOAY + ĐẬP ===== */
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+
+        let particles = [];
+        let time = 0;
+        const perspective = 800;
+
+        function isInsideHeart(x, y) {
+            return Math.pow(x * x + y * y - 1, 3) - x * x * y * y * y <= 0;
+        }
+
+        class Particle {
+            constructor(x, y, z) {
+                this.baseX = x;
+                this.baseY = y;
+                this.baseZ = z;
+                this.size = Math.random() * 2 + 0.8;
+            }
+
+            draw(scale, angle) {
+                let x = this.baseX * scale;
+                let y = this.baseY * scale;
+                let z = this.baseZ * scale;
+
+                const cos = Math.cos(angle);
+                const sin = Math.sin(angle);
+
+                const xRot = x * cos - z * sin;
+                const zRot = x * sin + z * cos;
+
+                const depth = perspective / (perspective + zRot);
+                const x2D = xRot * depth;
+                const y2D = y * depth;
+
+                ctx.beginPath();
+                ctx.arc(centerX + x2D, centerY - y2D, this.size * depth, 0, Math.PI * 2);
+                ctx.fillStyle = "rgba(255,60,90,0.95)";
+                ctx.shadowColor = "red";
+                ctx.shadowBlur = 15;
+                ctx.fill();
+            }
+        }
+
+        function createHeart() {
+            for (let i = 0; i < 6000; i++) {
+                let x, y;
+                do {
+                    x = (Math.random() * 2 - 1) * 1.3;
+                    y = (Math.random() * 2 - 1) * 1.3;
+                } while (!isInsideHeart(x, y));
+                let z = (Math.random() * 2 - 1) * 0.6;
+                particles.push(new Particle(x, y, z));
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            time += 0.03;
+
+            const beat = 220 + Math.sin(time * 2) * 20;
+            const angle = time * 0.6;
+
+            particles.forEach(p => p.draw(beat, angle));
+            requestAnimationFrame(animate);
+        }
+
+        createHeart();
+        animate();
+
+    </script>
+</body>
+
+</html>
